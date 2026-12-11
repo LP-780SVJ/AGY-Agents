@@ -1,0 +1,5 @@
+# Multi-agent runtime plans & scratch (must stay untracked)
+.ai-workflow/
+
+# OS & editor files
+.DS_Store

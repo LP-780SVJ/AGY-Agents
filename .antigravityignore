@@ -1,0 +1,37 @@
+# Antigravity context & indexing ignore rules (reduces token/quota burn and prevents AG-859 pool exhaustion)
+
+# Dependencies & package caches
+node_modules/
+.pnpm-store/
+.yarn/
+.venv/
+venv/
+__pycache__/
+*.pyc
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# Build artifacts & generated bundles
+dist/
+build/
+out/
+.next/
+.nuxt/
+.turbo/
+.cache/
+coverage/
+*.tsbuildinfo
+
+# Logs, temp artifacts & multi-agent runtime scratch
+*.log
+logs/
+tmp/
+.ai-workflow/
+
+# Large binaries & OS clutter
+.DS_Store
+*.zip
+*.tar.gz
+*.sqlite
+*.db
