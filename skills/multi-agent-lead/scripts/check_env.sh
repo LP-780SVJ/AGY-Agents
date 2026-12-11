@@ -1,9 +1,9 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 usage() {
     printf '%s\n' \
-        'Usage: scripts/check_env.sh [--strict] [--json] [--check-auth]' \
-        '       scripts/check_env.sh -h|--help'
+        'Usage: check_env.sh [--repo <DIR>] [--strict] [--json] [--check-auth] [--require-agents-md]' \
+        '       check_env.sh -h|--help'
 }
 
 usage_error() {
@@ -15,14 +15,22 @@ usage_error() {
 strict=false
 json_output=false
 auth_checked=false
+require_agents_md=false
+target_repo_arg=''
 
-for arg in "$@"; do
-    case "$arg" in
-        --strict) strict=true ;;
-        --json) json_output=true ;;
-        --check-auth) auth_checked=true ;;
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --strict) strict=true; shift ;;
+        --json) json_output=true; shift ;;
+        --check-auth) auth_checked=true; shift ;;
+        --require-agents-md) require_agents_md=true; shift ;;
+        --repo)
+            [[ $# -ge 2 && -n "$2" ]] || usage_error
+            target_repo_arg="$2"
+            shift 2
+            ;;
         -h|--help)
-            [[ $# -eq 1 ]] || usage_error
+            [[ $# -eq 1 && "$strict" == false && "$json_output" == false && "$auth_checked" == false && "$require_agents_md" == false && -z "$target_repo_arg" ]] || usage_error
             usage
             exit 0
             ;;
@@ -167,19 +175,16 @@ check_codex() {
 }
 
 check_git_checkout() {
-    local script_path="${BASH_SOURCE[0]}" script_dir='.' target_dir root inside_work_tree
-    if [[ $script_path == */* ]]; then
-        script_dir=${script_path%/*}
-    fi
+    local target_dir="${target_repo_arg:-$PWD}" resolved_dir root inside_work_tree
 
-    if target_dir=$(CDPATH= cd -P -- "$script_dir/.." 2>/dev/null && pwd -P) &&
-        root=$(git_probe -C "$target_dir" rev-parse --show-toplevel) &&
-        inside_work_tree=$(git_probe -C "$target_dir" rev-parse --is-inside-work-tree) &&
+    if resolved_dir=$(CDPATH= cd -P -- "$target_dir" 2>/dev/null && pwd -P) &&
+        root=$(git_probe -C "$resolved_dir" rev-parse --show-toplevel) &&
+        inside_work_tree=$(git_probe -C "$resolved_dir" rev-parse --is-inside-work-tree) &&
         [[ -n $root && $inside_work_tree == true ]]; then
         repo_root=$root
-        record_check git_checkout PASS 'The script is in a Git working tree.'
+        record_check git_checkout PASS 'Target path is inside a Git working tree.'
     else
-        record_check git_checkout FAIL 'Unable to find a Git working tree for this script. Run it from a non-bare checkout.'
+        record_check git_checkout FAIL 'Target directory is not a non-bare Git working tree. Run from inside a repo or pass --repo <DIR>.'
     fi
 }
 
@@ -231,8 +236,14 @@ check_agents_md() {
 
     if [[ -z $repo_root ]]; then
         record_check agents_md FAIL 'Unable to locate AGENTS.md without a Git checkout root.'
+    elif [[ ! -e $agents_file ]]; then
+        if [[ $require_agents_md == true ]]; then
+            record_check agents_md FAIL 'AGENTS.md is missing at the checkout root (required by --require-agents-md).'
+        else
+            record_check agents_md WARN 'No AGENTS.md found at the checkout root. Optional for new repos, but recommended (<=150 lines, <=32 KiB) for shared rules.'
+        fi
     elif [[ ! -f $agents_file || ! -r $agents_file ]]; then
-        record_check agents_md FAIL 'Add a readable AGENTS.md at the checkout root.'
+        record_check agents_md FAIL 'AGENTS.md exists but is not a readable regular file.'
     elif ! line_count=$(awk 'END { print NR }' "$agents_file" 2>/dev/null) ||
         ! byte_count=$(wc -c 2>/dev/null < "$agents_file"); then
         record_check agents_md FAIL 'Unable to count lines and bytes in AGENTS.md.'

@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check shell script syntax
+        run: |
+          /bin/bash -n skills/multi-agent-lead/scripts/check_env.sh
+          /bin/bash -n skills/multi-agent-lead/scripts/dispatch_worker.sh
+      - name: Validate plugin.json and skills.json
+        run: |
+          python3 -m json.tool plugin.json > /dev/null
+          python3 -m json.tool .agents/skills.json > /dev/null
+      - name: Run automated script test suite
+        run: python3 tests/test_scripts.py

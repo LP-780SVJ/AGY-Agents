@@ -1,0 +1,17 @@
+{
+  "name": "agy-agents",
+  "displayName": "AGY Agents — Multi-Agent Lead",
+  "version": "1.0.0",
+  "description": "4-stage hybrid multi-agent orchestration for Google Antigravity and OpenAI Codex CLI: blind dual planning, adversarial merge with a human approval gate, isolated Git worktree dispatch, session resume repair, and deterministic verification.",
+  "author": {
+    "name": "LP-780SVJ",
+    "url": "https://github.com/LP-780SVJ"
+  },
+  "homepage": "https://github.com/LP-780SVJ/AGY-Agents",
+  "repository": "https://github.com/LP-780SVJ/AGY-Agents",
+  "suggestedPrompts": [
+    "/multi-agent-lead Design and implement a new feature with blind Antigravity+Codex dual planning and human approval gate",
+    "/multi-agent-lead Refactor this module across multiple files with isolated Git worktrees and deterministic verification",
+    "Run check_env.sh to verify my Antigravity, Codex CLI, and Git worktree compatibility"
+  ]
+}
